@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#020b14"/>
+<title>J.A.R.V.I.S</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&display=swap');
+:root{
+  --b:#00d4ff;--b2:#0088cc;--r:#ff3c3c;--g:#ffd700;--gr:#00ff88;--p:#bf5fff;
+  --dk:#020b14;--br:rgba(0,212,255,0.2);--tx:#c8eeff;--dm:rgba(0,212,255,0.4);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--dk);color:var(--tx);font-family:'Rajdhani',sans-serif;height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,180,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,180,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* HUD */
+#hud{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-bottom:1px solid var(--br);background:rgba(0,15,40,0.97);}
+.logo{font-family:'Orbitron',monospace;font-size:0.95rem;font-weight:900;letter-spacing:0.25em;color:var(--b);text-shadow:0 0 15px var(--b);}
+.logo em{color:var(--r);font-style:normal;}
+#srow{display:flex;gap:8px;align-items:center;font-size:0.58rem;color:var(--dm);font-family:'Orbitron',monospace;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--b);box-shadow:0 0 6px var(--b);animation:pulse 2s infinite;display:inline-block;margin-right:3px;}
+.dot.r{background:var(--r);box-shadow:0 0 6px var(--r);}
+.hb{background:none;border:1px solid var(--br);color:var(--dm);cursor:pointer;font-family:'Orbitron',monospace;font-size:0.5rem;padding:3px 6px;border-radius:3px;transition:all 0.15s;}
+.hb:hover{background:rgba(0,212,255,0.1);color:var(--b);border-color:var(--b);}
+
+/* ARC */
+#arc-wrap{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;padding:5px 0 2px;}
+#arc{width:44px;height:44px;border-radius:50%;border:2px solid var(--b);box-shadow:0 0 16px var(--b);display:flex;align-items:center;justify-content:center;position:relative;animation:spin 8s linear infinite;}
+#arc.gm{border-color:var(--g);box-shadow:0 0 16px var(--g);}
+#arc::before{content:'';position:absolute;width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,212,255,0.35);animation:spin 4s linear infinite reverse;}
+#arc::after{content:'';width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,#fff 0%,var(--b) 40%,transparent 100%);box-shadow:0 0 10px var(--b);animation:ap 2s ease-in-out infinite;}
+#albl{margin-top:3px;font-family:'Orbitron',monospace;font-size:0.45rem;letter-spacing:0.2em;color:var(--dm);}
+
+/* INFO */
+#info{position:relative;z-index:10;display:flex;align-items:center;justify-content:center;gap:10px;padding:3px 12px;border-bottom:1px solid rgba(0,212,255,0.07);font-family:'Orbitron',monospace;font-size:0.56rem;color:var(--dm);flex-wrap:wrap;}
+#info span.v{color:var(--b);}
+#bat{color:var(--gr);}
+#bat.low{color:var(--r);animation:pulse 1s infinite;}
+#gbn{display:none;position:relative;z-index:10;background:rgba(255,215,0,0.07);border-bottom:1px solid rgba(255,215,0,0.25);padding:3px 12px;text-align:center;font-family:'Orbitron',monospace;font-size:0.52rem;color:var(--g);}
+
+/* SMART ALERT */
+#smart-alert{display:none;position:relative;z-index:10;padding:5px 12px;border-bottom:1px solid rgba(0,255,136,0.2);background:rgba(0,255,136,0.05);font-family:'Orbitron',monospace;font-size:0.52rem;color:var(--gr);display:none;align-items:center;justify-content:space-between;}
+#smart-alert button{background:none;border:1px solid rgba(0,255,136,0.3);color:var(--gr);font-family:'Orbitron',monospace;font-size:0.48rem;padding:2px 6px;border-radius:2px;cursor:pointer;}
+
+/* TABS */
+#tabs{position:relative;z-index:10;display:flex;border-bottom:1px solid var(--br);overflow-x:auto;}
+#tabs::-webkit-scrollbar{display:none;}
+.tab{flex:1;min-width:52px;padding:6px 2px;text-align:center;font-family:'Orbitron',monospace;font-size:0.48rem;color:var(--dm);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:all 0.15s;}
+.tab.on{color:var(--b);border-bottom-color:var(--b);background:rgba(0,212,255,0.04);}
+
+/* PANELS */
+.pnl{display:none;flex:1;overflow-y:auto;position:relative;z-index:10;flex-direction:column;}
+.pnl.on{display:flex;}
+.pnl::-webkit-scrollbar{width:3px;}
+.pnl::-webkit-scrollbar-thumb{background:var(--br);}
+
+/* CHAT */
+#cp{padding:8px 12px;gap:8px;}
+.msg{display:flex;flex-direction:column;max-width:88%;animation:fs 0.3s ease;}
+.msg.u{align-self:flex-end;align-items:flex-end;}
+.msg.j{align-self:flex-start;align-items:flex-start;}
+.msg.s{align-self:center;align-items:center;max-width:95%;}
+.ml{font-family:'Orbitron',monospace;font-size:0.46rem;letter-spacing:0.15em;margin-bottom:2px;opacity:0.5;}
+.msg.u .ml{color:var(--g);}
+.msg.j .ml{color:var(--b);}
+.msg.s .ml{color:var(--p);}
+.bb{padding:8px 11px;border-radius:4px;line-height:1.5;font-size:0.87rem;font-weight:500;position:relative;}
+.msg.u .bb{background:rgba(255,215,0,0.07);border:1px solid rgba(255,215,0,0.2);color:#fff8dc;border-bottom-right-radius:0;}
+.msg.j .bb{background:rgba(0,180,255,0.06);border:1px solid var(--br);color:var(--tx);border-bottom-left-radius:0;}
+.msg.j .bb::before{content:'';position:absolute;left:-1px;top:0;width:3px;height:100%;background:linear-gradient(180deg,var(--b),transparent);border-radius:2px;}
+.msg.s .bb{background:rgba(191,95,255,0.06);border:1px solid rgba(191,95,255,0.2);color:rgba(191,95,255,0.85);font-size:0.72rem;font-family:'Orbitron',monospace;text-align:center;}
+.etg{display:inline-block;font-size:0.52rem;font-family:'Orbitron',monospace;padding:1px 5px;border-radius:8px;margin-bottom:3px;}
+.es{background:rgba(0,180,255,0.1);color:var(--b);border:1px solid rgba(0,180,255,0.2);}
+.est{background:rgba(255,60,60,0.1);color:var(--r);border:1px solid rgba(255,60,60,0.2);}
+.eh{background:rgba(0,255,136,0.1);color:var(--gr);border:1px solid rgba(0,255,136,0.2);}
+.ec{background:rgba(255,215,0,0.1);color:var(--g);border:1px solid rgba(255,215,0,0.2);}
+.edu{background:rgba(191,95,255,0.1);color:var(--p);border:1px solid rgba(191,95,255,0.2);}
+#typ{display:none;align-self:flex-start;align-items:center;gap:4px;padding:7px 11px;border:1px solid var(--br);border-radius:4px;background:rgba(0,180,255,0.04);}
+#typ span{width:5px;height:5px;border-radius:50%;background:var(--b);display:inline-block;animation:tb 1.2s infinite;}
+#typ span:nth-child(2){animation-delay:0.2s;}
+#typ span:nth-child(3){animation-delay:0.4s;}
+
+/* COMMON PANEL STYLES */
+.ppad{padding:10px 12px;gap:8px;}
+.box{background:rgba(0,180,255,0.04);border:1px solid var(--br);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:7px;}
+.card{background:rgba(0,180,255,0.04);border:1px solid var(--br);border-radius:5px;padding:9px;position:relative;animation:fs 0.2s ease;}
+.ct{font-family:'Orbitron',monospace;font-size:0.6rem;color:var(--b);margin-bottom:3px;}
+.cb{font-size:0.82rem;color:var(--tx);line-height:1.4;}
+.cd{font-size:0.6rem;color:var(--dm);margin-top:4px;}
+.xb{position:absolute;top:6px;right:8px;background:none;border:none;color:rgba(255,60,60,0.45);cursor:pointer;font-size:0.9rem;}
+.fi{width:100%;background:transparent;border:none;color:var(--tx);font-family:'Rajdhani',sans-serif;outline:none;font-size:0.87rem;}
+.fih{font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--b);border-bottom:1px solid var(--br);padding-bottom:4px;}
+.fi::placeholder,.ta::placeholder{color:rgba(0,212,255,0.22);}
+.ta{width:100%;background:transparent;border:none;color:var(--tx);font-family:'Rajdhani',sans-serif;outline:none;font-size:0.87rem;resize:none;height:48px;line-height:1.4;}
+.ab{background:linear-gradient(135deg,var(--b2),var(--b));border:none;color:#000;font-family:'Orbitron',monospace;font-size:0.58rem;font-weight:700;padding:8px;border-radius:4px;cursor:pointer;width:100%;transition:all 0.15s;}
+.ab:hover{box-shadow:0 0 12px rgba(0,212,255,0.4);}
+.empty{text-align:center;color:var(--dm);padding:18px;font-size:0.72rem;font-family:'Orbitron',monospace;}
+
+/* REMINDERS */
+.rc{background:rgba(0,180,255,0.04);border:1px solid var(--br);border-radius:5px;padding:8px 10px;display:flex;align-items:center;gap:8px;animation:fs 0.2s ease;}
+.rc.done{opacity:0.4;}
+.rc.urg{border-color:rgba(255,215,0,0.4);background:rgba(255,215,0,0.03);}
+.rck{width:18px;height:18px;border-radius:50%;border:1px solid var(--br);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.6rem;}
+.rck.done{background:rgba(0,255,136,0.15);border-color:var(--gr);color:var(--gr);}
+.ri{flex:1;}
+.rtt{font-size:0.83rem;font-weight:600;color:var(--tx);}
+.rtm{font-family:'Orbitron',monospace;font-size:0.52rem;color:var(--dm);margin-top:1px;}
+.rc.urg .rtm{color:var(--g);}
+.rd{background:none;border:none;color:rgba(255,60,60,0.35);cursor:pointer;font-size:0.8rem;}
+
+/* SCHEDULE */
+.sc{background:rgba(0,180,255,0.04);border:1px solid var(--br);border-radius:5px;padding:8px 10px;display:flex;align-items:center;gap:8px;animation:fs 0.2s ease;}
+.stm{font-family:'Orbitron',monospace;font-size:0.58rem;color:var(--b);min-width:42px;}
+.stt{font-size:0.83rem;font-weight:600;color:var(--tx);flex:1;}
+.sd{background:none;border:none;color:rgba(255,60,60,0.35);cursor:pointer;font-size:0.8rem;}
+
+/* STUDY */
+.stbox{background:rgba(191,95,255,0.06);border:1px solid rgba(191,95,255,0.2);border-radius:5px;padding:11px;}
+.stbox h3{font-family:'Orbitron',monospace;font-size:0.62rem;color:var(--p);margin-bottom:9px;}
+.stbox select,.stbox input{width:100%;background:rgba(0,0,0,0.25);border:1px solid rgba(191,95,255,0.18);color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:0.84rem;padding:6px 8px;border-radius:4px;outline:none;margin-bottom:6px;}
+.sb{border:none;font-family:'Orbitron',monospace;font-size:0.56rem;font-weight:700;padding:8px;border-radius:4px;cursor:pointer;width:100%;margin-bottom:5px;transition:all 0.15s;}
+.sb.p{background:linear-gradient(135deg,#7b2fff,var(--p));color:#fff;}
+.sb.s{background:rgba(191,95,255,0.09);border:1px solid rgba(191,95,255,0.25);color:var(--p);}
+
+/* INPUT */
+#ia{position:relative;z-index:10;padding:5px 12px 9px;border-top:1px solid var(--br);background:rgba(0,12,30,0.98);}
+#ir{display:flex;gap:6px;align-items:center;}
+#ui{flex:1;background:rgba(0,180,255,0.04);border:1px solid var(--br);color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:0.88rem;font-weight:500;padding:8px 10px;border-radius:4px;outline:none;transition:border-color 0.15s;}
+#ui:focus{border-color:var(--b);}
+#ui::placeholder{color:rgba(0,180,255,0.28);}
+#mb{width:38px;height:38px;border-radius:50%;border:1px solid var(--br);background:rgba(0,180,255,0.05);color:var(--dm);font-size:0.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.15s;}
+#mb.on{border-color:var(--r);color:var(--r);background:rgba(255,60,60,0.09);box-shadow:0 0 10px rgba(255,60,60,0.3);animation:mp 1s ease-in-out infinite;}
+#sb{background:linear-gradient(135deg,var(--b2),var(--b));border:none;color:#000;font-family:'Orbitron',monospace;font-size:0.58rem;font-weight:700;padding:8px 11px;border-radius:4px;cursor:pointer;white-space:nowrap;transition:all 0.15s;}
+#sb:disabled{opacity:0.4;}
+#ms{text-align:center;font-family:'Orbitron',monospace;font-size:0.5rem;color:var(--dm);margin-top:3px;min-height:10px;}
+#ms.on{color:var(--r);}
+
+/* OVERLAYS */
+.ov{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,4,12,0.95);backdrop-filter:blur(10px);overflow-y:auto;padding:18px 14px;}
+.ov.on{display:block;animation:fi 0.2s ease;}
+.ovt{font-family:'Orbitron',monospace;font-size:0.82rem;letter-spacing:0.2em;text-align:center;margin-bottom:14px;}
+.ovc{display:block;width:100%;margin-top:8px;background:none;border:1px solid var(--r);color:var(--r);font-family:'Orbitron',monospace;font-size:0.58rem;padding:9px;cursor:pointer;border-radius:4px;}
+.ss{border:1px solid var(--br);border-radius:5px;padding:10px;margin-bottom:9px;background:rgba(0,180,255,0.03);}
+.ss h3{font-family:'Orbitron',monospace;font-size:0.52rem;color:var(--dm);margin-bottom:9px;}
+.sr{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;font-size:0.8rem;}
+.sr:last-child{margin-bottom:0;}
+select,input[type="range"]{background:rgba(0,180,255,0.07);border:1px solid var(--br);color:var(--tx);font-family:'Rajdhani',sans-serif;padding:3px 6px;border-radius:3px;font-size:0.76rem;outline:none;}
+input[type="range"]{padding:0;width:90px;accent-color:var(--b);}
+.si{background:rgba(0,180,255,0.07);border:1px solid var(--br);color:var(--tx);font-family:'Rajdhani',sans-serif;padding:3px 6px;border-radius:3px;font-size:0.78rem;outline:none;width:105px;}
+.tg{width:38px;height:20px;background:rgba(0,180,255,0.09);border:1px solid var(--br);border-radius:10px;position:relative;cursor:pointer;transition:background 0.2s;}
+.tg.on{background:rgba(0,180,255,0.22);border-color:var(--b);}
+.tg::after{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:var(--dm);top:2px;left:2px;transition:transform 0.2s,background 0.2s;}
+.tg.on::after{transform:translateX(18px);background:var(--b);box-shadow:0 0 4px var(--b);}
+.mi{background:rgba(0,180,255,0.04);border:1px solid var(--br);border-radius:4px;padding:6px 9px;margin-bottom:4px;font-size:0.78rem;display:flex;justify-content:space-between;align-items:center;}
+.mi button{background:none;border:none;color:var(--r);cursor:pointer;font-size:0.85rem;}
+
+/* POPUPS */
+#ap{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:200;background:rgba(2,10,20,0.98);border:2px solid var(--g);border-radius:10px;padding:18px 22px;text-align:center;min-width:230px;}
+#ap h2{font-family:'Orbitron',monospace;color:var(--g);font-size:0.82rem;margin-bottom:5px;}
+#ap p{font-size:0.88rem;color:var(--tx);margin-bottom:12px;}
+#ap button{background:var(--g);border:none;color:#000;font-family:'Orbitron',monospace;font-size:0.62rem;font-weight:700;padding:7px 18px;border-radius:4px;cursor:pointer;}
+#gc{display:none;position:fixed;inset:0;z-index:150;background:rgba(0,4,12,0.93);backdrop-filter:blur(8px);align-items:center;justify-content:center;}
+#gc.on{display:flex;}
+#gb{background:var(--dk);border:1px solid var(--g);border-radius:8px;padding:20px 16px;text-align:center;max-width:260px;width:90%;}
+#gb h3{font-family:'Orbitron',monospace;color:var(--g);font-size:0.72rem;margin-bottom:8px;}
+#gb p{font-size:0.8rem;color:var(--tx);margin-bottom:12px;line-height:1.5;}
+#gb input{width:100%;background:rgba(255,215,0,0.05);border:1px solid rgba(255,215,0,0.25);color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:0.86rem;padding:6px 8px;border-radius:4px;outline:none;margin-bottom:10px;}
+.gbr{display:flex;gap:6px;}
+.gbr button{flex:1;padding:7px;border-radius:4px;font-family:'Orbitron',monospace;font-size:0.58rem;font-weight:700;cursor:pointer;border:none;}
+#gok{background:var(--g);color:#000;}
+#gnc{background:none;border:1px solid var(--r)!important;color:var(--r);}
+#stnby{display:none;position:fixed;inset:0;z-index:500;background:#000;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;}
+#stnby.on{display:flex;}
+#sclk{font-family:'Orbitron',monospace;font-size:2.8rem;color:rgba(0,212,255,0.28);}
+#slbl{font-family:'Orbitron',monospace;font-size:0.55rem;color:rgba(0,212,255,0.14);margin-top:8px;letter-spacing:0.2em;}
+#dov{display:none;position:fixed;inset:0;z-index:400;pointer-events:none;transition:background 0.4s;}
+
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+@keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+@keyframes ap{0%,100%{transform:scale(1);}50%{transform:scale(1.15);}}
+@keyframes fs{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fi{from{opacity:0;}to{opacity:1;}}
+@keyframes tb{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-4px);}}
+@keyframes mp{0%,100%{box-shadow:0 0 7px rgba(255,60,60,0.25);}50%{box-shadow:0 0 20px rgba(255,60,60,0.6);}}
+</style>
+</head>
+<body>
+<div id="dov"></div>
+<div id="stnby" onclick="wakeUp()"><div id="sclk">--:--</div><div id="slbl">TAP TO WAKE · SAY HEY JARVIS</div></div>
+<div id="ap"><h2>⏰ REMINDER</h2><p id="amsg">Time!</p><button onclick="dimissAl()">DISMISS</button></div>
+<div id="gc"><div id="gb"><h3>GUEST ACCESS</h3><p>How long should Jarvis listen to this person, sir?</p><input id="gd" placeholder="Minutes (0 = until you say stop)"/><div class="gbr"><button id="gok" onclick="okGuest()">ALLOW</button><button id="gnc" onclick="noGuest()">CANCEL</button></div></div></div>
+
+<div id="hud">
+  <div class="logo">J.<em>A</em>.R.V.I.S</div>
+  <div id="srow"><span><span class="dot" id="dot"></span><span id="stxt">ONLINE</span></span><span id="tclk">--:--</span></div>
+  <div style="display:flex;gap:4px;">
+    <button class="hb" onclick="togStandby()">💤</button>
+    <button class="hb" onclick="openMem()">MEM</button>
+    <button class="hb" onclick="openSet()">⚙</button>
+  </div>
+</div>
+<div id="arc-wrap"><div id="arc"></div><div id="albl">ARC REACTOR ONLINE</div></div>
+<div id="info"><span id="wloc">📍 Allow location</span><span id="bat">🔋--%</span><span id="wt" class="v"></span><span id="wd" class="v"></span></div>
+<div id="gbn">⚠ GUEST MODE — <span id="gtm"></span></div>
+<div id="smart-alert"><span id="sa-txt"></span><button onclick="hideSmartAlert()">OK</button></div>
+
+<div id="tabs">
+  <div class="tab on" onclick="goTab('chat')">💬 JARVIS</div>
+  <div class="tab" onclick="goTab('notes')">📝 NOTES</div>
+  <div class="tab" onclick="goTab('rems')">⏰ ALARMS</div>
+  <div class="tab" onclick="goTab('sched')">📅 SCHEDULE</div>
+  <div class="tab" onclick="goTab('study')">📚 STUDY</div>
+  <div class="tab" onclick="goTab('vision')">📸 VISION</div>
+</div>
+
+<!-- CHAT -->
+<div class="pnl on ppad" id="chat-pnl"><div id="typ"><span></span><span></span><span></span></div></div>
+
+<!-- NOTES -->
+<div class="pnl ppad" id="notes-pnl">
+  <div class="box">
+    <input class="fi fih" id="ntit" placeholder="NOTE TITLE..."/>
+    <textarea class="ta" id="nbod" placeholder="Write your note here, sir..."></textarea>
+    <button class="ab" onclick="saveNote()">+ SAVE NOTE</button>
+  </div>
+  <div id="nlist"></div>
+</div>
+
+<!-- REMINDERS -->
+<div class="pnl ppad" id="rems-pnl">
+  <div class="box">
+    <input class="fi" id="rtit" placeholder="Reminder title..." style="border-bottom:1px solid var(--br);padding-bottom:4px;"/>
+    <input type="datetime-local" id="rtm2" style="background:transparent;border:none;border-bottom:1px solid var(--br);color:var(--dm);font-family:'Orbitron',monospace;font-size:0.58rem;padding-bottom:4px;width:100%;outline:none;margin-top:2px;"/>
+    <button class="ab" onclick="saveRem()">+ SET REMINDER</button>
+  </div>
+  <div id="rlist"></div>
+</div>
+
+<!-- SCHEDULE -->
+<div class="pnl ppad" id="sched-pnl">
+  <div class="box">
+    <input class="fi fih" id="sctit" placeholder="EVENT TITLE..."/>
+    <input type="time" id="sctm" style="background:transparent;border:none;border-bottom:1px solid var(--br);color:var(--dm);font-family:'Orbitron',monospace;font-size:0.58rem;padding-bottom:4px;width:100%;outline:none;margin-top:2px;"/>
+    <select id="scday" style="width:100%;margin-top:4px;background:rgba(0,180,255,0.07);border:1px solid var(--br);color:var(--tx);font-family:'Rajdhani',sans-serif;padding:5px;border-radius:3px;outline:none;">
+      <option>Today</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+    </select>
+    <button class="ab" onclick="saveSched()">+ ADD TO SCHEDULE</button>
+  </div>
+  <div id="sclist"></div>
+</div>
+
+<!-- STUDY -->
+<div class="pnl ppad" id="study-pnl">
+  <div class="stbox">
+    <h3>📚 JARVIS TUTOR — SIR RAHUL</h3>
+    <select id="stcls"><option value="">-- Select Class --</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>Class 11</option><option>Class 12</option><option>College / University</option></select>
+    <input id="stsub" placeholder="Subject (Physics, History, Math...)"/>
+    <input id="sttop" placeholder="Topic or Chapter or Your Question..."/>
+    <button class="sb p" onclick="doStudy('teach')">🎓 TEACH ME THIS</button>
+    <button class="sb s" onclick="doStudy('exam')">⚡ EXAM IMPORTANT TOPICS</button>
+    <button class="sb s" onclick="doStudy('revise')">🔄 QUICK REVISION</button>
+    <button class="sb s" onclick="doStudy('ask')">❓ ASK QUESTION</button>
+  </div>
+  <div id="stout"></div>
+</div>
+
+<!-- VISION -->
+<div class="pnl ppad" id="vision-pnl">
+  <div class="stbox">
+    <h3>📸 AI VISION</h3>
+    <p style="font-size:0.8rem;color:var(--dm);margin-bottom:9px;line-height:1.5;">Take photo or upload image. Ask Jarvis anything — solve math, identify objects, read text!</p>
+    <input type="file" id="vf1" accept="image/*" capture="environment" style="display:none;" onchange="loadVImg(event)"/>
+    <input type="file" id="vf2" accept="image/*" style="display:none;" onchange="loadVImg(event)"/>
+    <div style="display:flex;gap:7px;margin-bottom:9px;">
+      <button onclick="document.getElementById('vf1').click()" style="flex:1;background:linear-gradient(135deg,#7b2fff,var(--p));border:none;color:#fff;font-family:'Orbitron',monospace;font-size:0.58rem;font-weight:700;padding:9px;border-radius:4px;cursor:pointer;">📷 CAMERA</button>
+      <button onclick="document.getElementById('vf2').click()" style="flex:1;background:rgba(191,95,255,0.09);border:1px solid rgba(191,95,255,0.25);color:var(--p);font-family:'Orbitron',monospace;font-size:0.58rem;font-weight:700;padding:9px;border-radius:4px;cursor:pointer;">🖼 UPLOAD</button>
+    </div>
+    <div id="vprev" style="display:none;margin-bottom:9px;"><img id="vimg" style="width:100%;max-height:190px;object-fit:contain;border-radius:4px;border:1px solid var(--br);"/></div>
+    <input id="vq" type="text" placeholder="Ask about image..." style="width:100%;background:rgba(0,0,0,0.22);border:1px solid rgba(191,95,255,0.18);color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:0.86rem;padding:7px 9px;border-radius:4px;outline:none;margin-bottom:7px;"/>
+    <button onclick="analyzeV()" id="vbtn" style="width:100%;background:linear-gradient(135deg,#7b2fff,var(--p));border:none;color:#fff;font-family:'Orbitron',monospace;font-size:0.6rem;font-weight:700;padding:8px;border-radius:4px;cursor:pointer;">🔍 ANALYZE IMAGE</button>
+  </div>
+  <div id="vout" style="margin-top:8px;"></div>
+  <div class="box" style="margin-top:2px;">
+    <div style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--b);margin-bottom:8px;">🔍 WEB SEARCH</div>
+    <div style="display:flex;gap:7px;">
+      <input id="srch" type="text" placeholder="Search anything..." style="flex:1;background:rgba(0,0,0,0.22);border:1px solid var(--br);color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:0.86rem;padding:7px 9px;border-radius:4px;outline:none;"/>
+      <button onclick="doSearch()" style="background:linear-gradient(135deg,var(--b2),var(--b));border:none;color:#000;font-family:'Orbitron',monospace;font-size:0.56rem;font-weight:700;padding:7px 10px;border-radius:4px;cursor:pointer;">GO</button>
+    </div>
+    <div id="srout" style="margin-top:8px;"></div>
+  </div>
+  <div class="box" style="margin-top:2px;">
+    <div style="font-family:'Orbitron',monospace;font-size:0.65rem;color:var(--b);margin-bottom:8px;">🎵 QUICK APPS</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+      <button onclick="openApp('https://youtube.com')" style="background:rgba(255,0,0,0.09);border:1px solid rgba(255,0,0,0.25);color:#ff6666;font-family:'Orbitron',monospace;font-size:0.55rem;padding:9px;border-radius:4px;cursor:pointer;">▶ YOUTUBE</button>
+      <button onclick="openApp('https://open.spotify.com')" style="background:rgba(0,255,100,0.07);border:1px solid rgba(0,255,100,0.22);color:#1db954;font-family:'Orbitron',monospace;font-size:0.55rem;padding:9px;border-radius:4px;cursor:pointer;">🎵 SPOTIFY</button>
+      <button onclick="openApp('https://gaana.com')" style="background:rgba(255,150,0,0.07);border:1px solid rgba(255,150,0,0.22);color:#ff9500;font-family:'Orbitron',monospace;font-size:0.55rem;padding:9px;border-radius:4px;cursor:pointer;">🎶 GAANA</button>
+      <button onclick="openApp('https://wa.me')" style="background:rgba(0,255,100,0.07);border:1px solid rgba(0,255,100,0.22);color:#25d366;font-family:'Orbitron',monospace;font-size:0.55rem;padding:9px;border-radius:4px;cursor:pointer;">💬 WHATSAPP</button>
+      <button onclick="openApp('https://instagram.com')" style="background:rgba(225,48,108,0.07);border:1px solid rgba(225,48,108,0.22);color:#e1306c;font-family:'Orbitron',monospace;font-size:0.55rem;padding:9px;border-radius:4px;cursor:pointer;">📷 INSTAGRAM</button>
+      <button onclick="openApp('https://maps.google.com')" style="background:rgba(0,180,255,0.07);border:1px solid var(--br);color:var(--b);font-family:'Orbitron',monospace;font-size:0.55rem;padding:9px;border-radius:4px;cursor:pointer;">🗺 MAPS</button>
+    </div>
+  </div>
+</div>
+
+<!-- INPUT -->
+<div id="ia">
+  <div id="ir">
+    <button id="mb" onclick="togMic()">🎤</button>
+    <input id="ui" type="text" placeholder="Command, sir..." autocomplete="off"/>
+    <button id="sb" onclick="sendMsg()">SEND ›</button>
+  </div>
+  <div id="ms">TAP 🎤 OR SAY "HEY JARVIS"</div>
+</div>
+
+<!-- SETTINGS -->
+<div class="ov" id="set-ov">
+  <div class="ovt" style="color:var(--b);">⚙ CONFIGURATION</div>
+  <div class="ss"><h3>PERSONALITY</h3>
+    <div class="sr"><span>Humor</span><input type="range" min="0" max="10" value="5" id="hum" oninput="saveSet()"/></div>
+    <div class="sr"><span>Mode</span><select id="md" onchange="saveSet()"><option value="friendly">Friendly</option><option value="formal">Formal</option><option value="casual">Casual</option></select></div>
+    <div class="sr"><span>Reply Length</span><select id="rl" onchange="saveSet()"><option value="auto">Auto</option><option value="short">Short</option><option value="long">Long</option></select></div>
+  </div>
+  <div class="ss"><h3>LANGUAGE</h3>
+    <div class="sr"><span>Language</span><select id="lg" onchange="saveSet()"><option value="english">English</option><option value="bengali">Bengali</option><option value="mixed">Mixed</option></select></div>
+  </div>
+  <div class="ss"><h3>VOICE</h3>
+    <div class="sr"><span>Jarvis Speaks</span><div class="tg on" id="tts-t" onclick="togSet('tts-t','tts')"></div></div>
+    <div class="sr"><span>Speed</span><input type="range" min="0.5" max="1.3" step="0.1" value="0.85" id="vsp" oninput="saveSet()"/></div>
+    <div class="sr"><span>Pitch</span><input type="range" min="0.4" max="1.2" step="0.1" value="0.75" id="vpt" oninput="saveSet()"/></div>
+    <div class="sr"><span>Hey Jarvis Wake</span><div class="tg on" id="wk-t" onclick="togSet('wk-t','wake')"></div></div>
+  </div>
+  <div class="ss"><h3>DISPLAY</h3>
+    <div class="sr"><span>Standby Timer</span><select id="stmr" onchange="saveSet()"><option value="5">5 min</option><option value="10" selected>10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="0">Never</option></select></div>
+  </div>
+  <div class="ss"><h3>OWNER & SECURITY</h3>
+    <div class="sr"><span>Owner Name</span><input class="si" id="own" value="Rahul" oninput="saveSet()"/></div>
+    <div class="sr"><span>Owner Protection</span><div class="tg on" id="op-t" onclick="togSet('op-t','ownerProt')"></div></div>
+  </div>
+  <div class="ss"><h3>MEMORY & LEARNING</h3>
+    <div class="sr"><span>Memory</span><div class="tg on" id="mem-t" onclick="togSet('mem-t','mem')"></div></div>
+    <div class="sr"><span>Habit Learning</span><div class="tg on" id="hab-t" onclick="togSet('hab-t','hab')"></div></div>
+    <div class="sr"><span>Emotion Awareness</span><div class="tg on" id="emo-t" onclick="togSet('emo-t','emo')"></div></div>
+    <div class="sr"><span>Smart Suggestions</span><div class="tg on" id="smart-t" onclick="togSet('smart-t','smart')"></div></div>
+  </div>
+  <div class="ss" style="border-color:rgba(0,255,136,0.28);">
+    <h3 style="color:var(--gr);">⚡ JARVIS UPGRADE SYSTEM</h3>
+    <p style="font-size:0.76rem;color:var(--dm);margin-bottom:8px;line-height:1.5;">Paste a prompt from Claude to upgrade Jarvis with new abilities instantly! No download or website needed.</p>
+    <textarea id="upt" style="width:100%;background:rgba(0,255,136,0.03);border:1px solid rgba(0,255,136,0.18);color:var(--tx);font-family:'Rajdhani',sans-serif;font-size:0.8rem;padding:8px;border-radius:4px;outline:none;resize:none;height:75px;line-height:1.4;" placeholder="Paste upgrade prompt from Claude here, sir..."></textarea>
+    <button onclick="applyUpgrade()" style="width:100%;margin-top:6px;background:linear-gradient(135deg,#006633,var(--gr));border:none;color:#000;font-family:'Orbitron',monospace;font-size:0.6rem;font-weight:700;padding:8px;border-radius:4px;cursor:pointer;">⚡ APPLY UPGRADE</button>
+    <div id="upst" style="text-align:center;font-family:'Orbitron',monospace;font-size:0.52rem;color:var(--gr);margin-top:4px;min-height:11px;"></div>
+  </div>
+  <button class="ovc" onclick="closeSet()">✕ CLOSE</button>
+</div>
+
+<!-- MEMORY OVERLAY -->
+<div class="ov" id="mem-ov">
+  <div class="ovt" style="color:var(--g);">💾 MEMORY BANK</div>
+  <div id="mlist"></div>
+  <button class="ovc" style="border-color:var(--b);color:var(--b);" onclick="closeMem()">✕ CLOSE</button>
+</div>
+
+<script>
+// ===== CONFIG =====
+var C={hum:5,md:'friendly',rl:'auto',lg:'english',tts:true,vsp:0.85,vpt:0.75,wake:true,ownerProt:true,mem:true,hab:true,emo:true,smart:true,own:'Rahul',stmr:10};
+var MEMS=[],NOTES=[],REMS=[],SCHEDS=[],HABS={},HIST=[],ATMRS=[];
+var curTab='chat',gMode=false,gTmr=null,isStnby=false,sTmout=null,lastAct=Date.now(),customPrm='';
+var vImgData=null,isListening=false,recog=null,wakeR=null,wakeIv=null;
+var wxData={temp:'',desc:'',hum:''};
+
+// Load saved
+try{var _c=localStorage.getItem('jv2_c');if(_c)C=Object.assign(C,JSON.parse(_c));var _m=localStorage.getItem('jv2_m');if(_m)MEMS=JSON.parse(_m);var _n=localStorage.getItem('jv2_n');if(_n)NOTES=JSON.parse(_n);var _r=localStorage.getItem('jv2_r');if(_r)REMS=JSON.parse(_r);var _s=localStorage.getItem('jv2_s');if(_s)SCHEDS=JSON.parse(_s);var _h=localStorage.getItem('jv2_h');if(_h)HABS=JSON.parse(_h);var _p=localStorage.getItem('jv2_p');if(_p)customPrm=_p;}catch(e){}
+
+// ===== SETTINGS =====
+function saveSet(){C.hum=parseInt(document.getElementById('hum').value);C.md=document.getElementById('md').value;C.rl=document.getElementById('rl').value;C.lg=document.getElementById('lg').value;C.own=document.getElementById('own').value;C.vsp=parseFloat(document.getElementById('vsp').value);C.vpt=parseFloat(document.getElementById('vpt').value);C.stmr=parseInt(document.getElementById('stmr').value);localStorage.setItem('jv2_c',JSON.stringify(C));resetST();}
+function togSet(id,key){C[key]=!C[key];var el=document.getElementById(id);C[key]?el.classList.add('on'):el.classList.remove('on');localStorage.setItem('jv2_c',JSON.stringify(C));if(key==='wake'){C[key]?startWake():stopWake();}}
+function applyUI(){document.getElementById('hum').value=C.hum;document.getElementById('md').value=C.md;document.getElementById('rl').value=C.rl;document.getElementById('lg').value=C.lg;document.getElementById('own').value=C.own;document.getElementById('vsp').value=C.vsp;document.getElementById('vpt').value=C.vpt;document.getElementById('stmr').value=C.stmr;var tm={'tts-t':'tts','wk-t':'wake','op-t':'ownerProt','mem-t':'mem','hab-t':'hab','emo-t':'emo','smart-t':'smart'};Object.keys(tm).forEach(function(id){var el=document.getElementById(id);C[tm[id]]?el.classList.add('on'):el.classList.remove('on');});}
+function openSet(){applyUI();document.getElementById('set-ov').classList.add('on');}
+function closeSet(){document.getElementById('set-ov').classList.remove('on');}
+function openMem(){renderMems();document.getElementById('mem-ov').classList.add('on');}
+function closeMem(){document.getElementById('mem-ov').classList.remove('on');}
+function applyUpgrade(){var p=document.getElementById('upt').value.trim();if(!p){document.getElementById('upst').textContent='NO PROMPT, SIR';return;}customPrm=p;localStorage.setItem('jv2_p',p);document.getElementById('upst').textContent='✓ UPGRADE APPLIED, SIR!';say('Upgrade applied successfully, sir. New abilities are now active.');setTimeout(function(){document.getElementById('upst').textContent='';document.getElementById('upt').value='';},3000);}
+
+// ===== TIME =====
+function updTime(){var n=new Date();var t=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);document.getElementById('tclk').textContent=t;document.getElementById('sclk').textContent=t;}
+updTime();setInterval(updTime,10000);
+setInterval(chkRems,30000);
+
+// ===== ACTIVITY =====
+function resetST(){lastAct=Date.now();if(sTmout)clearTimeout(sTmout);if(C.stmr>0)sTmout=setTimeout(goStandby,C.stmr*60000);}
+document.addEventListener('touchstart',resetST);document.addEventListener('click',resetST);
+
+// ===== STANDBY =====
+function togStandby(){isStnby?wakeUp():goStandby();}
+function goStandby(){isStnby=true;stopSpk();document.getElementById('stnby').classList.add('on');say('Going standby, sir.');}
+function wakeUp(){isStnby=false;document.getElementById('stnby').classList.remove('on');resetST();say('I am back, sir.');}
+
+// ===== STATUS =====
+function setStatus(txt,red){document.getElementById('stxt').textContent=txt;var d=document.getElementById('dot');red?d.classList.add('r'):d.classList.remove('r');}
+
+// ===== BATTERY =====
+async function initBat(){try{var b=await navigator.getBattery();function upd(){var p=Math.round(b.level*100),ch=b.charging;var el=document.getElementById('bat');el.textContent=(ch?'⚡':'🔋')+p+'%';if(p<=20&&!ch){el.className='low';showSmartAlert('Battery at '+p+'%, sir! Please charge your phone.');if(p<=10)say('Sir battery critically low at '+p+' percent.');}else{el.className='';}}upd();b.addEventListener('levelchange',upd);b.addEventListener('chargingchange',upd);}catch(e){}}
+initBat();
+
+// ===== WEATHER =====
+async function initWeather(){try{var pos=await new Promise(function(res,rej){navigator.geolocation.getCurrentPosition(res,rej,{timeout:8000});});var lat=pos.coords.latitude,lon=pos.coords.longitude;var res=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current_weather=true&hourly=relativehumidity_2m&timezone=auto');var d=await res.json();var cw=d.current_weather;var tc=Math.round(cw.temperature);var codes={0:'☀ Clear',1:'🌤 Mostly Clear',2:'⛅ Cloudy',3:'☁ Overcast',45:'🌫 Foggy',51:'🌦 Drizzle',61:'🌧 Rain',71:'❄ Snow',80:'🌦 Showers',95:'⛈ Storm'};var desc=codes[cw.weathercode]||'🌡 Variable';var hum=d.hourly&&d.hourly.relativehumidity_2m?d.hourly.relativehumidity_2m[0]:'--';wxData={temp:tc+'°C',desc:desc,hum:hum+'%'};document.getElementById('wloc').textContent='📍 Live';document.getElementById('wt').textContent=tc+'°C';document.getElementById('wd').textContent=desc;checkWeatherAlert(cw.weathercode,tc);}catch(e){document.getElementById('wloc').textContent='📍 Allow location';}}
+initWeather();
+
+function checkWeatherAlert(code,temp){if(!C.smart)return;if(code>=61&&code<=82)showSmartAlert('Rain expected, sir. Take an umbrella!');else if(temp>=38)showSmartAlert('Very hot today ('+temp+'°C). Stay hydrated, sir!');else if(temp<=10)showSmartAlert('Cold weather today ('+temp+'°C). Wear warm clothes, sir!');}
+
+function showSmartAlert(txt){var el=document.getElementById('smart-alert');document.getElementById('sa-txt').textContent=txt;el.style.display='flex';if(C.tts)say(txt);}
+function hideSmartAlert(){document.getElementById('smart-alert').style.display='none';}
+
+// ===== SOUND =====
+function sayBeep(up){try{var ctx=new(window.AudioContext||window.webkitAudioContext)();var o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.setValueAtTime(up?440:880,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(up?880:220,ctx.currentTime+0.12);g.gain.setValueAtTime(0.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.16);o.start(ctx.currentTime);o.stop(ctx.currentTime+0.18);}catch(e){}}
+
+function say(text){if(!C.tts||!window.speechSynthesis)return;window.speechSynthesis.cancel();try{var ctx=new(window.AudioContext||window.webkitAudioContext)();var o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.setValueAtTime(880,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(660,ctx.currentTime+0.09);g.gain.setValueAtTime(0.18,ctx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.11);o.start(ctx.currentTime);o.stop(ctx.currentTime+0.13);}catch(e){}setTimeout(function(){if(!window.speechSynthesis)return;var u=new SpeechSynthesisUtterance(text);u.rate=C.vsp;u.pitch=C.vpt;u.volume=1;var vs=window.speechSynthesis.getVoices();var v=null;for(var i=0;i<vs.length;i++){if(vs[i].name==='Google UK English Male'){v=vs[i];break;}}if(!v)for(var i=0;i<vs.length;i++){if(vs[i].lang.indexOf('en')===0&&vs[i].name.toLowerCase().indexOf('male')>=0){v=vs[i];break;}}if(!v)for(var i=0;i<vs.length;i++){if(vs[i].lang==='en-GB'){v=vs[i];break;}}if(!v)for(var i=0;i<vs.length;i++){if(vs[i].lang.indexOf('en')===0){v=vs[i];break;}}if(v)u.voice=v;window.speechSynthesis.speak(u);},150);}
+function stopSpk(){if(window.speechSynthesis)window.speechSynthesis.cancel();}
+if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=function(){window.speechSynthesis.getVoices();};
+
+// ===== TABS =====
+function goTab(t){curTab=t;document.querySelectorAll('.tab').forEach(function(el){el.classList.remove('on');});document.querySelectorAll('.pnl').forEach(function(el){el.classList.remove('on');});var tabs=['chat','notes','rems','sched','study','vision'];document.querySelectorAll('.tab')[tabs.indexOf(t)].classList.add('on');document.getElementById(t+'-pnl').classList.add('on');document.getElementById('ia').style.display=t==='chat'?'block':'none';resetST();}
+
+// ===== MEMORY =====
+function saveMem(txt){MEMS.push({txt:txt,t:new Date().toLocaleString()});localStorage.setItem('jv2_m',JSON.stringify(MEMS));}
+function getMemCtx(){if(!C.mem||!MEMS.length)return'';return'\n\nMEMORY:\n'+MEMS.slice(-8).map(function(m){return'- '+m.txt;}).join('\n');}
+function renderMems(){var el=document.getElementById('mlist');if(!MEMS.length){el.innerHTML='<div class="empty">NO MEMORIES YET</div>';return;}el.innerHTML=MEMS.map(function(m,i){return'<div class="mi"><div><div style="font-size:0.62rem;color:var(--dm);margin-bottom:1px;">'+m.t+'</div><div>'+m.txt+'</div></div><button onclick="delMem('+i+')">✕</button></div>';}).join('');}
+function delMem(i){MEMS.splice(i,1);localStorage.setItem('jv2_m',JSON.stringify(MEMS));renderMems();}
+
+// ===== HABITS =====
+function trackHab(msg){if(!C.hab)return;var k=msg.toLowerCase().slice(0,50);HABS[k]=(HABS[k]||0)+1;localStorage.setItem('jv2_h',JSON.stringify(HABS));}
+function getHabCtx(){var top=Object.keys(HABS).sort(function(a,b){return HABS[b]-HABS[a];}).slice(0,3);if(!top.length)return'';return'\n\nFREQUENT HABITS: '+top.map(function(k){return'"'+k+'"('+HABS[k]+'x)';}).join(', ');}
+
+// ===== EMOTION =====
+function getEmo(text){var t=text.toLowerCase();if(t.match(/sad|upset|cry|depress|alone|lonely|hurt|miss/))return'sad';if(t.match(/stress|anxious|worr|nervous|scared|exam|panic/))return'stressed';if(t.match(/happy|great|awesome|amazing|love|excit|wonderful/))return'happy';if(t.match(/why|how|what|when|explain|teach|learn|curious/))return'curious';if(t.match(/study|class|subject|chapter|homework/))return'study';return'neutral';}
+function getEmoInstr(e){var m={sad:'User seems sad. Be extra gentle and supportive.',stressed:'User seems stressed. Be calm and reassuring.',happy:'User is happy. Match positive energy.',curious:'User is curious. Be thorough.',study:'Study mode. Be like patient teacher.',neutral:''};return m[e]||'';}
+function getEmoTag(e){var m={sad:{l:'💙 CARING',c:'es'},happy:{l:'✨ POSITIVE',c:'eh'},stressed:{l:'🧘 CALM',c:'est'},curious:{l:'🔍 LEARNING',c:'ec'},study:{l:'📚 TUTOR',c:'edu'},neutral:{l:'',c:''}};return m[e]||{l:'',c:''};}
+
+// ===== GUEST =====
+function isGuestCmd(text){var t=text.toLowerCase();return t.indexOf('listen to him')>=0||t.indexOf('listen to her')>=0||t.indexOf('listen to them')>=0||t.indexOf('let him')>=0||t.indexOf('let her')>=0||t.indexOf('allow him')>=0||t.indexOf('allow her')>=0;}
+function askGuest(){document.getElementById('gc').classList.add('on');}
+function noGuest(){document.getElementById('gc').classList.remove('on');}
+function okGuest(){var mins=parseInt(document.getElementById('gd').value)||0;document.getElementById('gc').classList.remove('on');gMode=true;document.getElementById('gbn').style.display='block';document.getElementById('arc').classList.add('gm');addSys('GUEST MODE ACTIVE');say(mins>0?'Guest access for '+mins+' minutes, sir.':'Guest access granted until you say stop, sir.');if(mins>0){var rem=mins*60;gTmr=setInterval(function(){rem--;var mm=Math.floor(rem/60),ss=rem%60;document.getElementById('gtm').textContent=mm+':'+(ss<10?'0':'')+ss+' LEFT';if(rem<=0)endGuest();},1000);}else{document.getElementById('gtm').textContent='UNTIL SIR RAHUL SAYS STOP';}}
+function endGuest(){gMode=false;if(gTmr){clearInterval(gTmr);gTmr=null;}document.getElementById('gbn').style.display='none';document.getElementById('arc').classList.remove('gm');addSys('GUEST MODE ENDED');say('Guest session ended, sir.');}
+
+// ===== NOTES =====
+function saveNote(){var t=document.getElementById('ntit').value.trim(),b=document.getElementById('nbod').value.trim();if(!b){say('Please write something, sir.');return;}NOTES.unshift({id:Date.now(),t:t||'Note',b:b,dt:new Date().toLocaleString()});localStorage.setItem('jv2_n',JSON.stringify(NOTES));document.getElementById('ntit').value='';document.getElementById('nbod').value='';renderNotes();say('Note saved, sir.');}
+function delNote(id){NOTES=NOTES.filter(function(n){return n.id!==id;});localStorage.setItem('jv2_n',JSON.stringify(NOTES));renderNotes();}
+function renderNotes(){var el=document.getElementById('nlist');if(!NOTES.length){el.innerHTML='<div class="empty">NO NOTES YET</div>';return;}el.innerHTML=NOTES.map(function(n){return'<div class="card"><button class="xb" onclick="delNote('+n.id+')">✕</button><div class="ct">'+n.t+'</div><div class="cb">'+n.b+'</div><div class="cd">'+n.dt+'</div></div>';}).join('');}
+renderNotes();
+
+// ===== REMINDERS =====
+function saveRem(){var t=document.getElementById('rtit').value.trim(),tv=document.getElementById('rtm2').value;if(!t||!tv){say('Please fill title and time, sir.');return;}var rem={id:Date.now(),t:t,tm:tv,done:false};REMS.unshift(rem);localStorage.setItem('jv2_r',JSON.stringify(REMS));document.getElementById('rtit').value='';document.getElementById('rtm2').value='';schedRem(rem);renderRems();var dt=new Date(tv);say('Reminder set for '+dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+', sir.');}
+function schedRem(rem){var diff=new Date(rem.tm).getTime()-Date.now();if(diff>0){var t=setTimeout(function(){fireAlarm(rem);},diff);ATMRS.push({id:rem.id,t:t});}}
+function fireAlarm(rem){document.getElementById('amsg').textContent=rem.t;document.getElementById('ap').style.display='block';say('Sir, reminder: '+rem.t);}
+function dimissAl(){document.getElementById('ap').style.display='none';}
+function chkRems(){var now=Date.now();REMS.forEach(function(r){if(!r.done){var diff=new Date(r.tm).getTime()-now;if(diff>0&&diff<60000)fireAlarm(r);}});}
+function togRem(id){var r=REMS.find(function(x){return x.id===id;});if(r)r.done=!r.done;localStorage.setItem('jv2_r',JSON.stringify(REMS));renderRems();}
+function delRem(id){REMS=REMS.filter(function(r){return r.id!==id;});ATMRS=ATMRS.filter(function(a){if(a.id===id){clearTimeout(a.t);return false;}return true;});localStorage.setItem('jv2_r',JSON.stringify(REMS));renderRems();}
+function renderRems(){var el=document.getElementById('rlist');if(!REMS.length){el.innerHTML='<div class="empty">NO REMINDERS SET</div>';return;}var now=Date.now();el.innerHTML=REMS.map(function(r){var dt=new Date(r.tm),diff=dt.getTime()-now,urg=!r.done&&diff>0&&diff<3600000;return'<div class="rc'+(r.done?' done':'')+(urg?' urg':'')+'"><div class="rck'+(r.done?' done':'')+'" onclick="togRem('+r.id+')">'+(r.done?'✓':'')+'</div><div class="ri"><div class="rtt">'+r.t+'</div><div class="rtm">'+dt.toLocaleDateString()+' '+dt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(urg?' ⚡':'')+'</div></div><button class="rd" onclick="delRem('+r.id+')">✕</button></div>';}).join('');}
+renderRems();
+REMS.forEach(function(r){if(!r.done)schedRem(r);});
+
+// ===== SCHEDULE =====
+function saveSched(){var t=document.getElementById('sctit').value.trim(),tm=document.getElementById('sctm').value,day=document.getElementById('scday').value;if(!t||!tm){say('Please fill title and time, sir.');return;}SCHEDS.push({id:Date.now(),t:t,tm:tm,day:day});SCHEDS.sort(function(a,b){return a.tm.localeCompare(b.tm);});localStorage.setItem('jv2_s',JSON.stringify(SCHEDS));document.getElementById('sctit').value='';document.getElementById('sctm').value='';renderSched();say(t+' added, sir.');}
+function delSched(id){SCHEDS=SCHEDS.filter(function(s){return s.id!==id;});localStorage.setItem('jv2_s',JSON.stringify(SCHEDS));renderSched();}
+function renderSched(){var el=document.getElementById('sclist');if(!SCHEDS.length){el.innerHTML='<div class="empty">NO SCHEDULE YET</div>';return;}el.innerHTML=SCHEDS.map(function(s){return'<div class="sc"><div class="stm">'+s.tm+'<br/><span style="font-size:0.48rem;color:var(--dm)">'+s.day+'</span></div><div class="stt">'+s.t+'</div><button class="sd" onclick="delSched('+s.id+')">✕</button></div>';}).join('');}
+renderSched();
+
+// ===== CHAT UI =====
+function addMsg(role,text,emo){var wrap=document.getElementById('chat-pnl'),typ=document.getElementById('typ');var div=document.createElement('div');div.className='msg '+role;var lbl=document.createElement('div');lbl.className='ml';lbl.textContent=role==='u'?'SIR '+(C.own||'RAHUL').toUpperCase():role==='s'?'SYSTEM':'J.A.R.V.I.S';var bb=document.createElement('div');bb.className='bb';if(role==='j'&&C.emo&&emo&&emo!=='neutral'){var et=getEmoTag(emo);if(et.l){var tag=document.createElement('div');tag.className='etg '+et.c;tag.textContent=et.l;bb.appendChild(tag);}}var sp=document.createElement('span');sp.textContent=text;bb.appendChild(sp);div.appendChild(lbl);div.appendChild(bb);wrap.insertBefore(div,typ);wrap.scrollTop=wrap.scrollHeight;if(role==='j')say(text);}
+function addSys(text){var wrap=document.getElementById('chat-pnl'),typ=document.getElementById('typ');var div=document.createElement('div');div.className='msg s';var lbl=document.createElement('div');lbl.className='ml';lbl.textContent='SYSTEM';var bb=document.createElement('div');bb.className='bb';bb.textContent=text;div.appendChild(lbl);div.appendChild(bb);wrap.insertBefore(div,typ);wrap.scrollTop=wrap.scrollHeight;}
+function showTyp(show){document.getElementById('typ').style.display=show?'flex':'none';if(show)document.getElementById('chat-pnl').scrollTop=document.getElementById('chat-pnl').scrollHeight;}
+
+// ===== BUILD PROMPT =====
+function buildPrompt(emo){var owner=C.own||'Rahul';var now=new Date();var tstr=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});var dstr=now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});var upRems=REMS.filter(function(r){return !r.done;}).slice(0,3).map(function(r){return r.t+' at '+new Date(r.tm).toLocaleString();}).join(', ');var todaySc=SCHEDS.filter(function(s){return s.day==='Today';}).map(function(s){return s.tm+' '+s.t;}).join(', ');var wx=wxData.temp?wxData.temp+' '+wxData.desc+' Humidity '+wxData.hum:'';var langI=C.lg==='bengali'?'Reply in Bengali. Use স্যার.':C.lg==='mixed'?'Mix Bengali and English naturally.':'Reply in English.';var humI=C.hum>=7?'Be witty and funny.':C.hum<=2?'Stay professional.':'Light humor when natural.';var mdI=C.md==='formal'?'Speak formally.':C.md==='casual'?'Be casual.':'Be warm and friendly.';var rlI=C.rl==='short'?'1-3 sentences max.':C.rl==='long'?'Detailed responses.':'Match length to context naturally.';var emoI=C.emo?getEmoInstr(emo):'';var smartCtx=C.smart?'\n\nSMART AWARENESS: You actively notice the situation and help proactively. Examples:\n- If user mentions brightness is high: suggest lowering it\n- If user says sound/volume is max: suggest reducing and offer to guide\n- If weather is bad: remind about umbrella\n- If battery low: remind to charge\n- Suggest improvements to their day naturally without being asked':'';
+return 'You are J.A.R.V.I.S, loyal personal AI of '+owner+'.\n\nTIME: '+tstr+' | DATE: '+dstr+'\nWEATHER: '+wx+'\n'+(upRems?'UPCOMING REMINDERS: '+upRems:'')+'\n'+(todaySc?'TODAY SCHEDULE: '+todaySc:'')+getMemCtx()+getHabCtx()+'\n\nPERSONALITY: You are loyal ONLY to '+owner+'. Always call them "sir" or "Sir '+owner+'". You are calm, intelligent, witty, human-like. NEVER robotic. You feel alive.\n'+langI+' '+humI+' '+mdI+' '+rlI+'\n'+emoI+smartCtx+'\n\nKNOWLEDGE: Expert in ALL subjects - science, history, geography, space, math, world affairs, business, trading, finance, DIY, construction (paper, cardboard, wood), creative projects, health, cooking, sports, current events. 90-100% accurate answers always.\n\nSTUDENT MODE: Explain clearly with examples like a patient teacher. For exams give highest probability topics.\n\nBUSINESS HELP: Business ideas, trading strategies, budget planning, project building. Practical actionable advice.\n\nSITUATION AWARENESS: If you notice something useful from context (weather, time, habits), mention it naturally. Like a real assistant who cares.\n\nSPECIAL COMMANDS:\n- "remember [x]" - confirm saving to memory\n- "what do you remember" - list memories\n- "forget [x]" - acknowledge deletion\n- "hey jarvis" / "jarvis" - respond: Yes sir?\n- "standby" or "sleep" - going standby\n- "stop guest" - end guest mode\n- Opening apps: guide them since you are browser-based\n\nGUEST MODE: '+(gMode?'ACTIVE - serving a guest':'INACTIVE')+'\n'+(customPrm?'\nCUSTOM UPGRADE INSTRUCTIONS (follow these):\n'+customPrm:'')+'\n\nYou are '+owner+"'s trusted companion. Never be robotic. Feel alive and present.";}
+
+// ===== SEND MESSAGE =====
+async function sendMsg(){var inp=document.getElementById('ui');var text=inp.value.trim();if(!text)return;stopSpk();inp.value='';document.getElementById('sb').disabled=true;if(curTab!=='chat')goTab('chat');resetST();
+var tl=text.toLowerCase();
+// Direct commands
+if(tl==='standby'||tl==='sleep'){addMsg('u',text);goStandby();document.getElementById('sb').disabled=false;return;}
+if((tl.indexOf('stop guest')>=0||tl.indexOf('end guest')>=0)&&gMode){addMsg('u',text);endGuest();document.getElementById('sb').disabled=false;return;}
+if(C.ownerProt&&!gMode&&isGuestCmd(text)){addMsg('u',text);askGuest();document.getElementById('sb').disabled=false;return;}
+// Morning wake
+if(tl.indexOf('wake up jarvis')>=0||tl.indexOf('good morning jarvis')>=0||tl.indexOf('wake up')>=0&&tl.indexOf('jarvis')>=0){addMsg('u',text);var now=new Date();var ts=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});var ds=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});var wx2=wxData.temp?'The weather is '+wxData.temp+', '+wxData.desc+', humidity '+wxData.hum+'.':'';var pendRems=REMS.filter(function(r){return !r.done;}).length;var remTxt=pendRems>0?'You have '+pendRems+' pending reminder'+(pendRems>1?'s':'')+'.':'';var gm='Good morning, Sir '+C.own+'! It is '+ts+', '+ds+'. '+wx2+' '+remTxt+' All systems are fully operational. What shall we accomplish today?';addMsg('j',gm,'neutral');document.getElementById('sb').disabled=false;return;}
+// App shortcuts
+if(tl.indexOf('open youtube')>=0||tl.indexOf('play youtube')>=0){addMsg('u',text);openApp('https://youtube.com');document.getElementById('sb').disabled=false;return;}
+if(tl.indexOf('open spotify')>=0){addMsg('u',text);openApp('https://open.spotify.com');document.getElementById('sb').disabled=false;return;}
+if(tl.indexOf('open whatsapp')>=0){addMsg('u',text);openApp('https://wa.me');document.getElementById('sb').disabled=false;return;}
+if(tl.indexOf('open instagram')>=0){addMsg('u',text);openApp('https://instagram.com');document.getElementById('sb').disabled=false;return;}
+if(tl.indexOf('open maps')>=0||tl.indexOf('navigate to')>=0){addMsg('u',text);openApp('https://maps.google.com');document.getElementById('sb').disabled=false;return;}
+if(tl.indexOf('open camera')>=0){addMsg('u',text);goTab('vision');addMsg('j','Opening AI Vision, sir. You can take a photo from there!','neutral');document.getElementById('sb').disabled=false;return;}
+// Brightness
+if(tl.indexOf('brightness')>=0&&(tl.indexOf('low')>=0||tl.indexOf('dim')>=0||tl.indexOf('reduce')>=0)){setBright(0.5);addMsg('u',text);addMsg('j','Screen dimmed, sir.','neutral');document.getElementById('sb').disabled=false;return;}
+if(tl.indexOf('brightness')>=0&&(tl.indexOf('full')>=0||tl.indexOf('high')>=0||tl.indexOf('max')>=0)){setBright(1);addMsg('u',text);addMsg('j','Full brightness, sir.','neutral');document.getElementById('sb').disabled=false;return;}
+// Memory commands
+if(tl==='what do you remember'||tl==='show memory'){addMsg('u',text);if(!MEMS.length){addMsg('j','No memories stored yet, sir.','neutral');}else{addMsg('j','Sir, I remember: '+MEMS.slice(-5).map(function(m){return m.txt;}).join(', '),'neutral');}document.getElementById('sb').disabled=false;return;}
+var emo=getEmo(text);
+addMsg('u',text);
+trackHab(text);
+var rm=text.match(/remember(?:\s+this)?[:\s]+(.+)/i);if(rm&&C.mem){saveMem(rm[1].trim());addMsg('j','Noted and saved, sir: "'+rm[1].trim()+'"','neutral');document.getElementById('sb').disabled=false;return;}
+HIST.push({role:'user',content:text});showTyp(true);setStatus('PROCESSING',false);
+try{var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:buildPrompt(emo),messages:HIST})});var data=await res.json();var reply=data.content&&data.content[0]?data.content[0].text:'Signal lost, sir. Please try again.';HIST.push({role:'assistant',content:reply});if(HIST.length>24)HIST=HIST.slice(-24);showTyp(false);addMsg('j',reply,emo);setStatus('ONLINE',false);}
+catch(e){showTyp(false);addMsg('j','Signal lost, sir. Please check your internet connection.','neutral');setStatus('ERROR',true);}
+document.getElementById('sb').disabled=false;}
+
+document.getElementById('ui').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey)sendMsg();});
+
+// ===== STUDY =====
+async function doStudy(type){var cls=document.getElementById('stcls').value,sub=document.getElementById('stsub').value.trim(),top=document.getElementById('sttop').value.trim();var out=document.getElementById('stout');var prompt='';if(type==='teach'){if(!sub||!top){say('Please fill subject and topic, sir.');return;}prompt='You are JARVIS tutor for Sir Rahul'+(cls?' ('+cls+')':'')+'. Teach clearly: Subject: '+sub+', Topic: '+top+'. Simple language with examples. End with 5 key points to remember.';}else if(type==='exam'){if(!sub){say('Please enter subject first, sir.');return;}prompt='JARVIS helping Sir Rahul prepare for exam'+(cls?' ('+cls+')':'')+'. Subject: '+sub+(top?' Topic: '+top:'')+'. List TOP 10 most important exam topics with brief explanation. Be specific and practical.';}else if(type==='revise'){if(!sub||!top){say('Please fill subject and topic, sir.');return;}prompt='Quick revision sheet for Sir Rahul. Subject: '+sub+', Topic: '+top+'. Bullet points only - short clear points, easy to memorize in 5 minutes. Key definitions, formulas, dates, main concepts.';}else if(type==='ask'){if(!top){say('Please enter your question in the topic field, sir.');return;}prompt='Sir Rahul asks: "'+top+'". You are JARVIS. Answer clearly and thoroughly. If it is a subject question explain like a teacher. If practical give practical answer.';}
+goTab('study');out.innerHTML='<div class="empty">📡 Processing, sir...</div>';
+try{var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});var d=await res.json();var rep=d.content&&d.content[0]?d.content[0].text:'Could not process, sir.';out.innerHTML='<div class="card"><div class="cb" style="line-height:1.6;">'+rep.replace(/\n/g,'<br/>')+'</div></div>';say('Study notes ready, sir.');}catch(e){out.innerHTML='<div class="empty">Signal lost. Check connection, sir.</div>';}}
+
+// ===== VISION =====
+function loadVImg(e){var file=e.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(ev){vImgData=ev.target.result;document.getElementById('vimg').src=vImgData;document.getElementById('vprev').style.display='block';say('Image loaded, sir. What would you like to know?');};reader.readAsDataURL(file);}
+async function analyzeV(){if(!vImgData){say('Please take or upload a photo first, sir.');return;}var q=document.getElementById('vq').value.trim()||'What do you see in this image? Describe it in detail and tell me everything useful.';var btn=document.getElementById('vbtn');btn.textContent='⏳ ANALYZING...';btn.disabled=true;document.getElementById('vout').innerHTML='<div class="empty">📡 Analyzing image...</div>';
+try{var b64=vImgData.split(',')[1],mt=vImgData.split(';')[0].split(':')[1];var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mt,data:b64}},{type:'text',text:'You are JARVIS for Sir Rahul. '+q}]}]})});var d=await res.json();var rep=d.content&&d.content[0]?d.content[0].text:'Could not analyze, sir.';document.getElementById('vout').innerHTML='<div class="card"><div class="cb" style="line-height:1.6;">'+rep.replace(/\n/g,'<br/>')+'</div></div>';say('Analysis complete, sir.');}catch(e){document.getElementById('vout').innerHTML='<div class="empty">Signal lost. Try again.</div>';}btn.textContent='🔍 ANALYZE IMAGE';btn.disabled=false;}
+
+// ===== SEARCH =====
+document.getElementById('srch').addEventListener('keydown',function(e){if(e.key==='Enter')doSearch();});
+async function doSearch(){var q=document.getElementById('srch').value.trim();if(!q){say('Please enter a search query, sir.');return;}var out=document.getElementById('srout');out.innerHTML='<div class="empty">🔍 Searching...</div>';say('Searching for '+q+', sir.');
+try{var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:'You are JARVIS for Sir Rahul. Answer accurately and clearly: '+q+'. Give useful information.'}]})});var d=await res.json();var rep=d.content&&d.content[0]?d.content[0].text:'Could not search, sir.';out.innerHTML='<div class="card"><div class="cb" style="line-height:1.6;">'+rep.replace(/\n/g,'<br/>')+'</div></div>';say('Done, sir.');}catch(e){out.innerHTML='<div class="empty">Search failed. Check connection.</div>';}}
+
+function openApp(url){window.open(url,'_blank');say('Opening now, sir.');}
+function setBright(lvl){var o=document.getElementById('dov');if(lvl<1){o.style.display='block';o.style.background='rgba(0,0,0,'+(1-lvl)+')';o.style.pointerEvents='none';}else{o.style.display='none';}}
+
+// ===== MIC =====
+function initRec(fromWake){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;var r=new SR();r.continuous=false;r.interimResults=true;r.maxAlternatives=1;r.lang=C.lg==='bengali'?'bn-BD':'en-IN';
+r.onstart=function(){isListening=true;document.getElementById('mb').classList.add('on');document.getElementById('mb').textContent='🔴';setMicSt('LISTENING...',true);setStatus('LISTENING',false);stopSpk();if(!fromWake)sayBeep(true);resetST();};
+r.onresult=function(e){var final='',int='';for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript;e.results[i].isFinal?final+=t:int+=t;}document.getElementById('ui').value=final||int;if(final)setMicSt('GOT IT...',true);};
+r.onend=function(){isListening=false;document.getElementById('mb').classList.remove('on');document.getElementById('mb').textContent='🎤';setStatus('ONLINE',false);if(!fromWake)sayBeep(false);var val=document.getElementById('ui').value.trim();if(val){setMicSt('SENDING...',true);setTimeout(function(){sendMsg();setMicSt('TAP 🎤 OR SAY "HEY JARVIS"',false);},300);}else{setMicSt('TAP 🎤 OR SAY "HEY JARVIS"',false);}setTimeout(startWake,1000);};
+r.onerror=function(e){isListening=false;document.getElementById('mb').classList.remove('on');document.getElementById('mb').textContent='🎤';if(e.error==='not-allowed'){setMicSt('MIC DENIED — ALLOW IN CHROME',true);addMsg('j','Microphone denied, sir. Please allow mic permission in Chrome settings and reload the page.','neutral');}else{setMicSt('TAP 🎤 OR SAY "HEY JARVIS"',false);}setStatus('ONLINE',false);setTimeout(startWake,2000);};return r;}
+function setMicSt(txt,on){var el=document.getElementById('ms');el.textContent=txt;on?el.classList.add('on'):el.classList.remove('on');}
+function togMic(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){addMsg('j','Voice recognition requires Chrome browser on Android, sir.','neutral');return;}if(isListening){recog&&recog.stop();return;}stopWake();recog=initRec(false);if(recog){try{recog.start();}catch(e){}}}
+
+// ===== WAKE WORD (SILENT) =====
+function startWake(){if(!C.wake||isListening)return;var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;stopWake();wakeR=new SR();wakeR.continuous=true;wakeR.interimResults=true;wakeR.lang='en-IN';
+wakeR.onresult=function(e){for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript.toLowerCase().trim();if(t.indexOf('jarvis')>=0){var isMorn=t.indexOf('wake up')>=0||t.indexOf('good morning')>=0;wakeR.stop();stopSpk();if(isStnby)wakeUp();if(isMorn){var now=new Date();var ts=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});var ds=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});var wx3=wxData.temp?wxData.temp+', '+wxData.desc+'.':'';var pr=REMS.filter(function(r){return !r.done;}).length;var gm='Good morning, Sir '+C.own+'! It is '+ts+', '+ds+'. '+wx3+(pr?' You have '+pr+' reminder'+(pr>1?'s':'')+'.':" Let's have a great day!");say(gm);addMsg('j',gm,'neutral');}else{var replies=['Yes sir?','Yes sir, how can I help?','At your service, sir.','I am here, sir.','Sir?'];var rep=replies[Math.floor(Math.random()*replies.length)];say(rep);addMsg('j',rep,'neutral');}setStatus('AWAKE',false);resetST();setTimeout(function(){stopWake();recog=initRec(true);if(recog){try{recog.start();}catch(err){}}},1300);break;}}};
+wakeR.onend=function(){if(C.wake&&!isListening)setTimeout(startWake,400);};
+wakeR.onerror=function(){if(C.wake&&!isListening)setTimeout(startWake,3000);};
+try{wakeR.start();}catch(e){setTimeout(startWake,3000);}}
+function stopWake(){if(wakeIv){clearInterval(wakeIv);wakeIv=null;}if(wakeR){try{wakeR.stop();}catch(e){}wakeR=null;}}
+function keepWakeAlive(){if(wakeIv)clearInterval(wakeIv);wakeIv=setInterval(function(){if(C.wake&&!isListening){stopWake();setTimeout(startWake,300);}},8*60*1000);}
+
+// ===== WELCOME =====
+window.addEventListener('load',function(){
+  var h=new Date().getHours(),owner=C.own||'Rahul',g;
+  if(h<12)g='Good morning, Sir '+owner+'. All systems online and ready. What shall we accomplish today?';
+  else if(h<17)g='Good afternoon, Sir '+owner+'. Fully operational. How may I assist?';
+  else if(h<21)g='Good evening, Sir '+owner+'. At your service, sir.';
+  else g='Still up, Sir '+owner+'? I am here whenever you need me.';
+  setTimeout(function(){addMsg('j',g,'neutral');setTimeout(function(){startWake();keepWakeAlive();},2500);resetST();},700);
+});
+applyUI();
+</script>
+</body>
+</html>
